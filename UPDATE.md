@@ -30,7 +30,7 @@ python -m tools.feedback --db .local/review.sqlite
 ```powershell
 $env:MODEL_DIR='.local/next'
 $env:DB_PATH='.local/preview.sqlite'
-$env:PORT='8011'
+$env:PORT='8012'
 python -m service.api
 ```
 

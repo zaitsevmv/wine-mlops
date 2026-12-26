@@ -1,0 +1,9 @@
+apiVersion: 1
+providers:
+  - name: wine
+    type: file
+    folder: Wine Quality
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/wine-dashboards

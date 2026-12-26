@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 from service.features import validate
 from service.model import Predictor
 from service.monitor import Journal
+from service.prometheus import render
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -32,7 +33,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlsplit(self.path).path
         if path in ["/", "/dashboard"]:
-            return self.send(200, (ROOT / "service/dashboard.html").read_bytes(), "text/html")
+            return self.send(200, (ROOT / "service/index.html").read_bytes(), "text/html")
+        if path == "/prometheus":
+            return self.send(200, render(self.server.log.metrics()), "text/plain; version=0.0.4")
         if path == "/health":
             return self.send(200, {"status": "ok", "version": self.server.model.version})
         if path == "/metrics":

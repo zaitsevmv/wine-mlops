@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Качество вина · Прогноз</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f5f1;color:#27242d;font:16px/1.5 system-ui,sans-serif}
+main{max-width:780px;margin:auto;padding:6vh 20px}
+h1{font:normal 38px/1.2 Georgia,serif;margin:10px 0}
+small,p{color:#635f6c}small{font-size:13px}
+section{background:white;padding:24px;border-radius:16px;border:1px solid #e7e2de;margin:24px 0}
+nav,.row{display:flex;align-items:center;flex-wrap:wrap;gap:16px}
+nav{padding:12px 0}nav strong{margin-right:auto}
+button{border:0;background:#802344;color:white;padding:12px 18px;border-radius:8px;font:600 15px system-ui;cursor:pointer}
+button:disabled{opacity:.6}a,summary{color:#802344;cursor:pointer}
+textarea,input{border-radius:8px;border:1px solid #ccc3c8;padding:10px;font:inherit}
+textarea{width:100%;font:14px/1.55 monospace;resize:vertical;margin-top:10px}
+input{width:76px}details{margin-bottom:20px}#feedback{margin-top:20px}
+#result{overflow-wrap:anywhere;max-width:100%}#result.error{color:#a32d22}
+</style>
+<main>
+<small id="version">CatBoost · Red Wine Quality</small>
+<h1>Качество красного вина</h1>
+<p id="baseline">Введите химические показатели или используйте контрольный образец.</p>
+<section>
+  <details><summary>Показатели образца</summary>
+    <textarea id="sample" rows="13" spellcheck="false" aria-label="Показатели образца"></textarea>
+  </details>
+  <div class="row"><button id="predict" disabled>Получить прогноз</button>
+    <strong id="result" role="status"></strong></div>
+  <form id="feedback" hidden><div class="row">
+    <label>Оценка эксперта <input id="grade" type="number" required min="0" max="10" step="1" value="5"></label>
+    <button>Сохранить оценку</button>
+  </div></form>
+</section>
+<nav aria-label="Мониторинг">
+  <strong>Grafana</strong>
+  <a href="http://127.0.0.1:3000/d/wine-api/wine" target="_blank" rel="noopener">Работа API ↗</a>
+  <a href="http://127.0.0.1:3000/d/wine-model/wine" target="_blank" rel="noopener">Качество и дрейф ↗</a>
+</nav>
+<small>Для графиков запустите стек мониторинга. <a href="/metrics">Метрики JSON</a> · <a href="/health">Статус API</a></small>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (value,digits) => value.toFixed(digits).replace(".",",");
+async function api(path, body) {
+  const response = await fetch(path, body ? {
+    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)
+  } : {});
+  const data = await response.json();
+  if (!response.ok) throw Error(data.error || data.message);
+  return data;
+}
+function show(text, error=false) {
+  $("result").textContent = text;
+  $("result").className = error ? "error" : "";
+}
+let prediction;
+async function init() {
+  try {
+    const [sample, health, model] = await Promise.all([api("/example"),api("/health"),api("/model")]);
+    $("version").textContent = "CatBoost · " + health.version;
+    $("baseline").textContent = "На тесте из " + model.n_test + " образцов RMSE составила " + fmt(model.rmse,3) + " балла.";
+    $("sample").value = JSON.stringify(sample,null,2);
+    $("predict").disabled = false;
+  } catch (error) {show(error.message,true)}
+}
+$("predict").onclick = async () => {
+  $("feedback").hidden = true;
+  $("predict").disabled = true;
+  try {
+    prediction = await api("/predict", JSON.parse($("sample").value));
+    show(fmt(prediction.quality,2) + " из 10");
+    $("feedback").hidden = false;
+  } catch (error) {show(error.message,true)}
+  finally {$("predict").disabled = false}
+};
+$("feedback").onsubmit = async event => {
+  event.preventDefault();
+  try {
+    const result = await api("/feedback", {id:prediction.id, quality:$("grade").valueAsNumber});
+    show(result.message);
+    $("feedback").hidden = true;
+  } catch (error) {show(error.message,true)}
+};
+init();
+</script>
+</html>

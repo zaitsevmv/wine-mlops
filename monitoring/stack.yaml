@@ -1,0 +1,108 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: wine-metrics
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+spec:
+  selector:
+    app: wine-monitor
+  ports:
+    - name: grafana
+      port: 3000
+      targetPort: grafana
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wine-monitor
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: wine-monitor
+  template:
+    metadata:
+      labels:
+        app: wine-monitor
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: true
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v3.5.1
+          securityContext:
+            runAsUser: 65534
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          # WineLab has no cluster DNS. Kubelet supplies the ClusterIP and port.
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              sed "s/wine:8010/$WINE_QUALITY_SERVICE_HOST:$WINE_QUALITY_SERVICE_PORT/" \
+                /etc/wine/prometheus.yml > /tmp/wine.yml
+              exec /bin/prometheus --config.file=/tmp/wine.yml \
+                --storage.tsdb.path=/prometheus --storage.tsdb.retention.time=7d \
+                --storage.tsdb.retention.size=650MB
+          readinessProbe:
+            httpGet: {path: /-/ready, port: 9090}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 25m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 384Mi}
+          volumeMounts:
+            - {name: config, mountPath: /etc/wine, readOnly: true}
+            - {name: metrics, mountPath: /prometheus}
+        - name: grafana
+          image: grafana/grafana:12.4.2
+          securityContext:
+            runAsUser: 472
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          envFrom:
+            - configMapRef: {name: wine-grafana-env}
+          env:
+            - name: PROMETHEUS_URL
+              value: http://127.0.0.1:9090
+          ports:
+            - {name: grafana, containerPort: 3000}
+          readinessProbe:
+            httpGet: {path: /api/health, port: grafana}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          volumeMounts:
+            - name: config
+              subPath: datasource.yaml
+              mountPath: /etc/grafana/provisioning/datasources/wine.yaml
+              readOnly: true
+            - name: config
+              subPath: provider.yaml
+              mountPath: /etc/grafana/provisioning/dashboards/wine.yaml
+              readOnly: true
+            - {name: dashboards, mountPath: /etc/wine-dashboards, readOnly: true}
+      volumes:
+        - name: config
+          configMap: {name: wine-monitor-config}
+        - name: dashboards
+          configMap: {name: wine-dashboards}
+        - name: metrics
+          persistentVolumeClaim: {claimName: wine-metrics}

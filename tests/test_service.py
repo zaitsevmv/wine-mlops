@@ -4,12 +4,14 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from urllib.request import urlopen
 
 from service.api import make_server
 from service.artifacts import read
 from service.features import validate
 from service.model import Predictor
 from service.monitor import Journal, summary
+from service.prometheus import render
 from tools.demo import call, samples
 
 
@@ -56,6 +58,9 @@ class WineTests(unittest.TestCase):
                 call(url + "/feedback", data)
                 call(url + "/feedback", data, 409)
                 self.assertEqual(call(url + "/metrics")["error_rate"], .5)
+                with urlopen(url + "/prometheus", timeout=5) as response:
+                    self.assertIn("text/plain; version=0.0.4", response.headers["Content-Type"])
+                    self.assertEqual(response.read(), render(call(url + "/metrics")))
             finally:
                 http.shutdown()
                 worker.join()
@@ -70,6 +75,26 @@ class WineTests(unittest.TestCase):
         self.log.log("200", 200, 1, self.sample, 5)
         self.assertTrue(self.log.metrics()["retrain"])
         self.assertIn("alcohol", self.log.metrics()["sustained"])
+        text = render(self.log.metrics()).decode()
+        for window in ("current", "previous"):
+            self.assertEqual(text.count(f'window="{window}"'), 11)
+        self.assertIn(f'wine_retrain{{version="{self.model.version}"}} 1\n', text)
+
+    def test_prometheus_empty_and_partial_windows(self):
+        empty = render(self.log.metrics()).decode()
+        self.assertNotIn("wine_rmse{", empty)
+        self.assertNotIn("wine_p95_ms{", empty)
+        self.assertNotIn("wine_psi{", empty)
+        self.log.log("a", 200, 1, self.sample, 6.5)
+        self.log.feedback("a", 6)
+        self.log.log("b", 422, 2, error="invalid")
+        text = render(self.log.metrics()).decode()
+        samples = dict(line.rsplit(" ", 1) for line in text.splitlines() if not line.startswith("#"))
+        for name, value in (("predictions_total", 2), ("error_rate", .5), ("rmse", .5),
+                            ("p95_ms", 2), ("retrain", 0)):
+            self.assertEqual(float(samples[f'wine_{name}{{version="{self.model.version}"}}']), value)
+        self.assertNotIn("wine_psi{", text)
+        self.assertNotIn("invalid", text)
 
     def test_rmse_requires_100_labels(self):
         for i in range(100):

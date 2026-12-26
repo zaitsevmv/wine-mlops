@@ -30,7 +30,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: wine
-          image: wine-quality:hw1
+          image: wine-quality:hw1-grafana
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

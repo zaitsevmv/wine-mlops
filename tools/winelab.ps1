@@ -1,6 +1,6 @@
 # Run from the repository root with PowerShell on the prepared WineLab machine.
 [CmdletBinding()]
-param([ValidateSet("start","status","forward")][string]$Action="status")
+param([ValidateSet("start","status","forward","grafana")][string]$Action="status")
 $ErrorActionPreference = "Stop"
 Set-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 function Invoke-WineLabKubectl {
@@ -26,9 +26,12 @@ if ($Action -eq "start") {
     } while ($true)
     Invoke-WineLabKubectl apply -k k8s/local
     Invoke-WineLabKubectl -n wine-mlops rollout status deployment/wine-quality --timeout=120s
+    Invoke-WineLabKubectl -n wine-mlops rollout status deployment/wine-monitor --timeout=180s
 }
 if ($Action -eq "forward") {
     Invoke-WineLabKubectl -n wine-mlops port-forward --address=127.0.0.1 service/wine-quality 8011:80
+} elseif ($Action -eq "grafana") {
+    Invoke-WineLabKubectl -n wine-mlops port-forward --address=127.0.0.1 service/grafana 3000:3000
 } else {
     Invoke-WineLabKubectl get nodes
     Invoke-WineLabKubectl -n wine-mlops get 'deployment,pods,svc,pvc'

@@ -4,5 +4,16 @@ namespace: wine-mlops
 resources:
   - ../base
   - volume.yaml
+  - metrics.yaml
 patches:
   - path: claim.yaml
+  - target:
+      kind: PersistentVolumeClaim
+      name: wine-metrics
+    patch: |-
+      - op: add
+        path: /spec/storageClassName
+        value: ""
+      - op: add
+        path: /spec/volumeName
+        value: wine-mlops-metrics

@@ -1,7 +1,7 @@
 services:
   wine:
     build: .
-    image: wine-quality:hw1
+    image: wine-quality:hw1-grafana
     ports:
       - "127.0.0.1:8010:8010"
     volumes:
@@ -11,5 +11,29 @@ services:
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
+  prometheus:
+    image: prom/prometheus:v3.5.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=650MB
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - metrics:/prometheus
+    restart: unless-stopped
+  grafana:
+    image: grafana/grafana:12.4.2
+    env_file: ./monitoring/grafana.env
+    environment:
+      PROMETHEUS_URL: http://prometheus:9090
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./monitoring/datasource.yaml:/etc/grafana/provisioning/datasources/wine.yaml:ro
+      - ./monitoring/provider.yaml:/etc/grafana/provisioning/dashboards/wine.yaml:ro
+      - ./monitoring/dashboards:/etc/wine-dashboards:ro
+    restart: unless-stopped
 volumes:
   events:
+  metrics:
