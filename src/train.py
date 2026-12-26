@@ -33,6 +33,11 @@ def train():
     fitted = CatBoostRegressor(**params, **config["trials"][winner])
     fitted.fit(matrix(data, stats), data.quality)
     export(fitted, stats, data, "candidate")
+    # Время и идентификатор запуска хранит MLflow. Они меняют хеш даже у одинаковых деревьев.
+    metadata = fitted.get_metadata()
+    for key in ("model_guid", "train_finish_time"):
+        if key in metadata:
+            del metadata[key]
     fitted.save_model("candidate/model.cbm")
     write("reports/trials.json", {"winner": winner, "trials": trials})
 

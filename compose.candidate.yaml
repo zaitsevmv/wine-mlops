@@ -1,0 +1,4 @@
+services:
+  wine:
+    volumes:
+      - ./.local/next:/app/release:ro

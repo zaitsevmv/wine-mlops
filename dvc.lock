@@ -63,8 +63,8 @@ stages:
       size: 2669
     - path: src/train.py
       hash: md5
-      md5: f0ffb1b7aabe1d1164f3fd482d78f473
-      size: 1755
+      md5: dd26f0fec0601fd413f54ec83a768b6f
+      size: 2063
     params:
       params.yaml:
         iterations: 300
@@ -88,8 +88,8 @@ stages:
     outs:
     - path: candidate
       hash: md5
-      md5: 69b374dd548d14e8f93b1d35563f3e78.dir
-      size: 521706
+      md5: 44fe188bbc784906157da4d8eb81f531.dir
+      size: 521562
       nfiles: 5
     - path: reports/trials.json
       hash: md5
@@ -100,8 +100,8 @@ stages:
     deps:
     - path: candidate
       hash: md5
-      md5: 69b374dd548d14e8f93b1d35563f3e78.dir
-      size: 521706
+      md5: 44fe188bbc784906157da4d8eb81f531.dir
+      size: 521562
       nfiles: 5
     - path: prepared
       hash: md5
@@ -152,8 +152,8 @@ stages:
     deps:
     - path: candidate
       hash: md5
-      md5: 69b374dd548d14e8f93b1d35563f3e78.dir
-      size: 521706
+      md5: 44fe188bbc784906157da4d8eb81f531.dir
+      size: 521562
       nfiles: 5
     - path: feedback.csv
       hash: md5

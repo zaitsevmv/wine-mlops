@@ -3,4 +3,4 @@
 *.cbm binary
 *.zip binary
 *.tar binary
-seed/** -text
+seed/** binary
