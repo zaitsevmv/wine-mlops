@@ -4,3 +4,4 @@
 *.zip binary
 *.tar binary
 seed/** binary
+dvc.lock text eol=crlf
