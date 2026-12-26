@@ -2,6 +2,7 @@
 *.csv -text
 *.cbm binary
 *.zip binary
+*.docx binary
 *.tar binary
 seed/** binary
 dvc.lock text eol=crlf
