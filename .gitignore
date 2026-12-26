@@ -1,0 +1,17 @@
+.venv*/
+.runtime/
+*.log
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.tracking/
+.local/
+*.sqlite*
+mlruns/
+mlartifacts/
+catboost_info/
+.dvc-storage/
+.env
+/input
+/prepared
+/candidate

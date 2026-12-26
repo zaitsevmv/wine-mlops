@@ -1,0 +1,64 @@
+stages:
+  prepare:
+    cmd: python -m src.prepare
+    deps:
+      - input
+      - feedback.csv
+      - reference/model_card.json
+      - service/api.py
+      - service/features.py
+      - src/common.py
+      - src/prepare.py
+      - requirements.txt
+    outs:
+      - prepared
+  train:
+    cmd: python -m src.train
+    deps:
+      - prepared/train.csv
+      - service/features.py
+      - src/common.py
+      - src/train.py
+      - requirements.txt
+    params:
+      - seed
+      - iterations
+      - trials
+    outs:
+      - candidate
+      - reports/trials.json:
+          cache: false
+  evaluate:
+    cmd: python -m src.evaluate
+    deps:
+      - prepared
+      - candidate
+      - reference
+      - release
+      - reports/trials.json
+      - service/features.py
+      - service/model.py
+      - src/common.py
+      - src/evaluate.py
+    metrics:
+      - reports/metrics.json:
+          cache: false
+      - reports/candidate_metrics.json:
+          cache: false
+  track:
+    cmd: python -m src.track
+    deps:
+      - input
+      - feedback.csv
+      - reference/model_card.json
+      - params.yaml
+      - candidate
+      - release
+      - reports/metrics.json
+      - reports/candidate_metrics.json
+      - reports/trials.json
+      - src/common.py
+      - src/track.py
+    outs:
+      - .tracking/receipt.json:
+          cache: false

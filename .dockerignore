@@ -1,0 +1,6 @@
+*
+!service/
+!release/
+!examples/
+**/__pycache__/
+**/*.pyc

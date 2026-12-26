@@ -1,0 +1,6 @@
+/.runtime/
+/.venv/
+/.local/
+/.dvc-storage/
+**/__pycache__/
+/.tracking/artifacts/

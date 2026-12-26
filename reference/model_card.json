@@ -1,0 +1,102 @@
+{
+  "model_file": "wine_model.pkl",
+  "serialization": "cloudpickle",
+  "python_version": "3.12.10",
+  "task": "regression",
+  "target": "quality",
+  "primary_metric": "RMSE",
+  "selected_model": "CatBoost",
+  "selection_rule": "minimum mean RMSE on training-only 5-fold CV",
+  "seed": 42,
+  "cv_folds": 5,
+  "source": {
+    "dataset": "Red Wine Quality",
+    "download_source": "UCI mirror (jbrownlee/Datasets)",
+    "download_url": "https://raw.githubusercontent.com/jbrownlee/Datasets/master/winequality-red.csv",
+    "kaggle": "https://www.kaggle.com/datasets/uciml/red-wine-quality-cortez-et-al-2009",
+    "original": "https://archive.ics.uci.edu/dataset/186/wine+quality",
+    "citation": "Cortez, P. et al. (2009). Wine Quality. UCI. DOI: 10.24432/C56S3T",
+    "license": "CC BY 4.0 (UCI original)",
+    "shape": [
+      1599,
+      12
+    ],
+    "sha256": "d73b81349be9fb18465f19db6b718a9d39322b70695a6cc847c8673da0d4d999"
+  },
+  "features": [
+    "fixed acidity",
+    "volatile acidity",
+    "citric acid",
+    "residual sugar",
+    "chlorides",
+    "free sulfur dioxide",
+    "total sulfur dioxide",
+    "density",
+    "pH",
+    "sulphates",
+    "alcohol"
+  ],
+  "engineered_feature": "alcohol_group: <=10 / (10,12] / >12",
+  "n_raw": 1599,
+  "n_clean": 1359,
+  "n_sampled": 1087,
+  "n_train": 869,
+  "n_test": 218,
+  "sampling": "stratified random 80% of cleaned profiles",
+  "selected_parameters": {
+    "augment_fraction": 0.0,
+    "estimator__model__depth": 5,
+    "estimator__model__iterations": 300,
+    "estimator__model__l2_leaf_reg": 3,
+    "estimator__model__learning_rate": 0.03
+  },
+  "all_best_parameters": {
+    "CatBoost": {
+      "augment_fraction": 0.0,
+      "estimator__model__depth": 5,
+      "estimator__model__iterations": 300,
+      "estimator__model__l2_leaf_reg": 3,
+      "estimator__model__learning_rate": 0.03
+    },
+    "MLP (2 слоя)": {
+      "augment_fraction": 0.0,
+      "estimator__model__alpha": 0.01,
+      "estimator__model__hidden_layer_sizes": [
+        64,
+        32
+      ]
+    },
+    "MLP (3 слоя)": {
+      "augment_fraction": 0.0,
+      "estimator__model__alpha": 0.01,
+      "estimator__model__hidden_layer_sizes": [
+        32,
+        16,
+        8
+      ]
+    }
+  },
+  "selected_cv_rmse": 0.6379735456786031,
+  "test_metrics": {
+    "RMSE": 0.6660177899061878,
+    "MAE": 0.5131573101989432,
+    "R²": 0.35919137018230674,
+    "Доля ошибок ≤ 1 балла": 0.8715596330275229
+  },
+  "baseline_test_rmse": 0.8320045162298996,
+  "augmentation_noise_scale": 0.005,
+  "selected_synthetic_rows": 0,
+  "versions": {
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "scikit-learn": "1.9.1",
+    "catboost": "1.2.10",
+    "matplotlib": "3.11.2",
+    "joblib": "1.6.0",
+    "scipy": "1.18.1",
+    "threadpoolctl": "3.7.0",
+    "ipython": "9.17.1",
+    "cloudpickle": "3.1.2"
+  },
+  "model_sha256": "296c7689229b019f7d1bfcc7c45702d33545e1d44acad37c0d18e286708f36c7"
+}

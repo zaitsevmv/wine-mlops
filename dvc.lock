@@ -1,0 +1,204 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python -m src.prepare
+    deps:
+    - path: feedback.csv
+      hash: md5
+      md5: d452eed49a7581ac9938c18e9b76df2b
+      size: 146
+    - path: input
+      hash: md5
+      md5: 1e2f90d9c007bfb73efc16fc4225eb5c.dir
+      size: 115681
+      nfiles: 2
+    - path: reference/model_card.json
+      hash: md5
+      md5: 18b6c0480e78aee9a831c6a4072ee7a8
+      size: 2937
+    - path: requirements.txt
+      hash: md5
+      md5: f527bfc63af4da4a46a86d9c632110f8
+      size: 295
+    - path: service/api.py
+      hash: md5
+      md5: 4085f47ca1d9b0ec261c5162e49dc1ee
+      size: 5328
+    - path: service/features.py
+      hash: md5
+      md5: 021bd5ddc49558a3ea63d08f3618e3e2
+      size: 999
+    - path: src/common.py
+      hash: md5
+      md5: 20b10d63b54f2f37cc735d3888172adf
+      size: 2669
+    - path: src/prepare.py
+      hash: md5
+      md5: 998fef09271170778df194366f9d97db
+      size: 3243
+    outs:
+    - path: prepared
+      hash: md5
+      md5: cf469c04b63372a85338504a8b64276e.dir
+      size: 69443
+      nfiles: 2
+  train:
+    cmd: python -m src.train
+    deps:
+    - path: prepared/train.csv
+      hash: md5
+      md5: e24ca9e6a2f7626c70664921a7a7c2a9
+      size: 55444
+    - path: requirements.txt
+      hash: md5
+      md5: f527bfc63af4da4a46a86d9c632110f8
+      size: 295
+    - path: service/features.py
+      hash: md5
+      md5: 021bd5ddc49558a3ea63d08f3618e3e2
+      size: 999
+    - path: src/common.py
+      hash: md5
+      md5: 20b10d63b54f2f37cc735d3888172adf
+      size: 2669
+    - path: src/train.py
+      hash: md5
+      md5: f0ffb1b7aabe1d1164f3fd482d78f473
+      size: 1755
+    params:
+      params.yaml:
+        iterations: 300
+        seed: 42
+        trials:
+        - depth: 5
+          learning_rate: 0.03
+          l2_leaf_reg: 3
+        - depth: 7
+          learning_rate: 0.03
+          l2_leaf_reg: 3
+        - depth: 3
+          learning_rate: 0.03
+          l2_leaf_reg: 3
+        - depth: 7
+          learning_rate: 0.03
+          l2_leaf_reg: 10
+        - depth: 5
+          learning_rate: 0.08
+          l2_leaf_reg: 10
+    outs:
+    - path: candidate
+      hash: md5
+      md5: 69b374dd548d14e8f93b1d35563f3e78.dir
+      size: 521706
+      nfiles: 5
+    - path: reports/trials.json
+      hash: md5
+      md5: 6e3680df2c8535efca39a854b7d61979
+      size: 2063
+  evaluate:
+    cmd: python -m src.evaluate
+    deps:
+    - path: candidate
+      hash: md5
+      md5: 69b374dd548d14e8f93b1d35563f3e78.dir
+      size: 521706
+      nfiles: 5
+    - path: prepared
+      hash: md5
+      md5: cf469c04b63372a85338504a8b64276e.dir
+      size: 69443
+      nfiles: 2
+    - path: reference
+      hash: md5
+      md5: e82eeae90c2e46560f138b298e4c0849.dir
+      size: 9098
+      nfiles: 2
+    - path: release
+      hash: md5
+      md5: 73ada1b73bfe69eec4a319f0507b10b4.dir
+      size: 336548
+      nfiles: 5
+    - path: reports/trials.json
+      hash: md5
+      md5: 6e3680df2c8535efca39a854b7d61979
+      size: 2063
+    - path: service/features.py
+      hash: md5
+      md5: 021bd5ddc49558a3ea63d08f3618e3e2
+      size: 999
+    - path: service/model.py
+      hash: md5
+      md5: 9e89005e45c9b8aa7e5d418ab6b85b48
+      size: 1540
+    - path: src/common.py
+      hash: md5
+      md5: 20b10d63b54f2f37cc735d3888172adf
+      size: 2669
+    - path: src/evaluate.py
+      hash: md5
+      md5: df01ee022713dc55ef8b8228697932ea
+      size: 2427
+    outs:
+    - path: reports/candidate_metrics.json
+      hash: md5
+      md5: 73fda08886d0120e291eb54724f872ae
+      size: 234
+    - path: reports/metrics.json
+      hash: md5
+      md5: bebe56a9deb310076aa6aab73381ef58
+      size: 995
+  track:
+    cmd: python -m src.track
+    deps:
+    - path: candidate
+      hash: md5
+      md5: 69b374dd548d14e8f93b1d35563f3e78.dir
+      size: 521706
+      nfiles: 5
+    - path: feedback.csv
+      hash: md5
+      md5: d452eed49a7581ac9938c18e9b76df2b
+      size: 146
+    - path: input
+      hash: md5
+      md5: 1e2f90d9c007bfb73efc16fc4225eb5c.dir
+      size: 115681
+      nfiles: 2
+    - path: params.yaml
+      hash: md5
+      md5: 10be1c81ef8eb1db9f628693dd4a4430
+      size: 295
+    - path: reference/model_card.json
+      hash: md5
+      md5: 18b6c0480e78aee9a831c6a4072ee7a8
+      size: 2937
+    - path: release
+      hash: md5
+      md5: 73ada1b73bfe69eec4a319f0507b10b4.dir
+      size: 336548
+      nfiles: 5
+    - path: reports/candidate_metrics.json
+      hash: md5
+      md5: 73fda08886d0120e291eb54724f872ae
+      size: 234
+    - path: reports/metrics.json
+      hash: md5
+      md5: bebe56a9deb310076aa6aab73381ef58
+      size: 995
+    - path: reports/trials.json
+      hash: md5
+      md5: 6e3680df2c8535efca39a854b7d61979
+      size: 2063
+    - path: src/common.py
+      hash: md5
+      md5: 20b10d63b54f2f37cc735d3888172adf
+      size: 2669
+    - path: src/track.py
+      hash: md5
+      md5: b9d1dd02a18b78e193d8720b3a0d2f67
+      size: 2872
+    outs:
+    - path: .tracking/receipt.json
+      hash: md5
+      md5: b41bb848f09889233732ba0dd54a23b3
+      size: 169

@@ -1,0 +1,41 @@
+{
+  "median": {
+    "fixed acidity": 8.0,
+    "volatile acidity": 0.52,
+    "citric acid": 0.26,
+    "residual sugar": 2.2,
+    "chlorides": 0.079,
+    "free sulfur dioxide": 13.0,
+    "total sulfur dioxide": 38.0,
+    "density": 0.99674,
+    "pH": 3.3,
+    "sulphates": 0.62,
+    "alcohol": 10.1
+  },
+  "lower": {
+    "fixed acidity": 5.2,
+    "volatile acidity": 0.2,
+    "citric acid": 0.0,
+    "residual sugar": 1.4,
+    "chlorides": 0.044,
+    "free sulfur dioxide": 3.0,
+    "total sulfur dioxide": 8.0,
+    "density": 0.9917816,
+    "pH": 2.9868,
+    "sulphates": 0.42,
+    "alcohol": 9.0
+  },
+  "upper": {
+    "fixed acidity": 12.931999999999993,
+    "volatile acidity": 1.02,
+    "citric acid": 0.7131999999999993,
+    "residual sugar": 7.963999999999987,
+    "chlorides": 0.3914799999999991,
+    "free sulfur dioxide": 48.63999999999987,
+    "total sulfur dioxide": 145.0,
+    "density": 1.0014,
+    "pH": 3.68,
+    "sulphates": 1.2327999999999975,
+    "alcohol": 13.431999999999993
+  }
+}
