@@ -9,6 +9,21 @@ FEATURES = [
 ]
 
 
+def validate(row):
+    if not isinstance(row, dict) or set(row) != set(FEATURES):
+        raise ValueError(f"Укажите ровно {len(FEATURES)} показателей из /example")
+    for name, x in row.items():
+        if type(x) not in (float, int) or not math.isfinite(float(x)) or x < 0:
+            raise ValueError(f"Проверьте {name}")
+    if not 0 < row["pH"] <= 14 or not 0 < row["alcohol"] <= 100:
+        raise ValueError("Проверьте pH и алкоголь")
+    if min(row["density"], row["fixed acidity"]) <= 0:
+        raise ValueError("Плотность и кислотность должны быть положительными")
+    if row["free sulfur dioxide"] > row["total sulfur dioxide"]:
+        raise ValueError("Свободный SO₂ превышает общий")
+    return row
+
+
 def transform(row, stats):
     numbers = []
     for name in FEATURES:

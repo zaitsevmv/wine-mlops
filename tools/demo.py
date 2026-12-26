@@ -1,10 +1,12 @@
 """Демонстрация по зафиксированному тесту ДЗ 1, без сторонних пакетов."""
 import argparse
-import csv
 import json
-from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+
+from service.artifacts import read
+from service.features import FEATURES
+from src.dataset import load_rows
 
 
 def call(url, data=None, status=200):
@@ -21,26 +23,15 @@ def call(url, data=None, status=200):
 
 
 def samples():
-    with Path("input/split_manifest.csv").open(encoding="utf-8-sig") as f:
-        split = list(csv.DictReader(f))
-    with Path("input/winequality-red.csv").open(encoding="utf-8-sig") as f:
-        seen = set()
-        for row in csv.DictReader(f):
-            key = tuple(float(x) for x in row.values())
-            if key in seen:
-                continue
-            seen.add(key)
-            i = len(seen) - 1
-            if split[i]["partition"] == "test":
-                grade = int(row.pop("quality"))
-                yield str(i), {k: float(v) for k, v in row.items()}, grade
+    for i, row in enumerate(load_rows(read("reference/model_card.json"))):
+        if row["partition"] == "test":
+            yield str(i), {name: row[name] for name in FEATURES}, row["quality"]
 
 
 def demo(url, shift=False):
-    records = list(samples())
-    saved = json.loads(Path("reference/predictions.json").read_text(encoding="utf-8"))
+    saved = read("reference/predictions.json")
     diff = []
-    for i, row, grade in records:
+    for i, row, grade in samples():
         if shift:
             row.update({"alcohol": 14, "pH": 3.9})
         p = call(url + "/predict", row)
@@ -48,7 +39,7 @@ def demo(url, shift=False):
             diff.append(abs(p["quality"] - saved[i]))
             call(url + "/feedback", {"id": p["id"], "quality": grade})
     if not shift:
-        if len(diff) != 218 or max(diff) > 1e-10:
+        if len(diff) != len(saved) or max(diff) > 1e-10:
             raise ValueError("Прогнозы расходятся с ДЗ 1")
         print(f"Проверено {len(diff)} прогнозов. Максимальное отклонение {max(diff):.2g}")
         call(url + "/predict", {"alcohol": -1}, status=422)

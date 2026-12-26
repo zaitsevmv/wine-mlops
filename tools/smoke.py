@@ -1,9 +1,8 @@
 """Проверка запущенного сервиса без библиотек обучения и исходной таблицы."""
 import argparse
-import json
 import math
-from pathlib import Path
 
+from service.artifacts import read
 from tools.demo import call
 
 
@@ -19,9 +18,11 @@ def check(url):
         raise RuntimeError("Во время проверки изменилась версия")
     if after["total"] <= before["total"] or not math.isfinite(result["quality"]):
         raise RuntimeError("Не удалось проверить прогноз или запись в журнал")
-    release = json.loads(Path("release/version.json").read_text(encoding="utf-8"))
+    release = read("release/version.json")
     if version == release["version"]:
-        expected = json.loads(Path("reference/predictions.json").read_text(encoding="utf-8"))["2"]
+        # При экспорте в /example сохраняется первый тестовый образец.
+        predictions = read("reference/predictions.json")
+        expected = predictions[min(predictions, key=int)]
         if not math.isclose(result["quality"], expected, abs_tol=1e-10, rel_tol=0):
             raise ValueError("Прогноз расходится с ДЗ 1")
     print(f"OK | {version} | прогноз {result['quality']:.4f} | запросов {after['total']}")

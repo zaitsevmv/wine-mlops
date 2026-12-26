@@ -5,6 +5,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+from src.dataset import SOURCE, SPLIT
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -18,7 +20,7 @@ def main():
         print(">", *cmd, flush=True)
         subprocess.run(cmd, check=True)
 
-    if not Path("input/winequality-red.csv").exists() or not Path("input/split_manifest.csv").exists():
+    if not SOURCE.exists() or not SPLIT.exists():
         run("dvc", "pull", "-r", "seed", "input.dvc")
     run("dvc", "repro")
     run(sys.executable, "-m", "tools.runs")

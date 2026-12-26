@@ -20,22 +20,22 @@ stages:
       hash: md5
       md5: f527bfc63af4da4a46a86d9c632110f8
       size: 295
-    - path: service/api.py
+    - path: service/artifacts.py
       hash: md5
-      md5: 4085f47ca1d9b0ec261c5162e49dc1ee
-      size: 5328
+      md5: 8ea1bec2de8cad139b4362e33e4d34d2
+      size: 826
     - path: service/features.py
       hash: md5
-      md5: 021bd5ddc49558a3ea63d08f3618e3e2
-      size: 999
-    - path: src/common.py
+      md5: 90a1b64e1b312598125d0e3b076885b5
+      size: 1839
+    - path: src/dataset.py
       hash: md5
-      md5: 20b10d63b54f2f37cc735d3888172adf
-      size: 2669
+      md5: 12df1337db000ebbb03e2a85054bebde
+      size: 1424
     - path: src/prepare.py
       hash: md5
-      md5: 998fef09271170778df194366f9d97db
-      size: 3243
+      md5: b8684cfe84bc013f7732eb4003de9ee5
+      size: 2674
     outs:
     - path: prepared
       hash: md5
@@ -53,18 +53,26 @@ stages:
       hash: md5
       md5: f527bfc63af4da4a46a86d9c632110f8
       size: 295
+    - path: service/artifacts.py
+      hash: md5
+      md5: 8ea1bec2de8cad139b4362e33e4d34d2
+      size: 826
     - path: service/features.py
       hash: md5
-      md5: 021bd5ddc49558a3ea63d08f3618e3e2
-      size: 999
+      md5: 90a1b64e1b312598125d0e3b076885b5
+      size: 1839
     - path: src/common.py
       hash: md5
-      md5: 20b10d63b54f2f37cc735d3888172adf
-      size: 2669
+      md5: 5bd08bb2530c9b455a0fe8e16cea51ce
+      size: 2757
+    - path: src/dataset.py
+      hash: md5
+      md5: 12df1337db000ebbb03e2a85054bebde
+      size: 1424
     - path: src/train.py
       hash: md5
-      md5: dd26f0fec0601fd413f54ec83a768b6f
-      size: 2063
+      md5: dc1b5766798f9851446ae849b4099144
+      size: 2550
     params:
       params.yaml:
         iterations: 300
@@ -122,22 +130,26 @@ stages:
       hash: md5
       md5: 6e3680df2c8535efca39a854b7d61979
       size: 2063
+    - path: service/artifacts.py
+      hash: md5
+      md5: 8ea1bec2de8cad139b4362e33e4d34d2
+      size: 826
     - path: service/features.py
       hash: md5
-      md5: 021bd5ddc49558a3ea63d08f3618e3e2
-      size: 999
+      md5: 90a1b64e1b312598125d0e3b076885b5
+      size: 1839
     - path: service/model.py
       hash: md5
-      md5: 9e89005e45c9b8aa7e5d418ab6b85b48
-      size: 1540
+      md5: 1a85dc5c5cf643b66901da9a28d70ab8
+      size: 1404
     - path: src/common.py
       hash: md5
-      md5: 20b10d63b54f2f37cc735d3888172adf
-      size: 2669
+      md5: 5bd08bb2530c9b455a0fe8e16cea51ce
+      size: 2757
     - path: src/evaluate.py
       hash: md5
-      md5: df01ee022713dc55ef8b8228697932ea
-      size: 2427
+      md5: d38d6effb71cd9fae06c0614df100b4f
+      size: 2213
     outs:
     - path: reports/candidate_metrics.json
       hash: md5
@@ -189,14 +201,18 @@ stages:
       hash: md5
       md5: 6e3680df2c8535efca39a854b7d61979
       size: 2063
-    - path: src/common.py
+    - path: service/artifacts.py
       hash: md5
-      md5: 20b10d63b54f2f37cc735d3888172adf
-      size: 2669
+      md5: 8ea1bec2de8cad139b4362e33e4d34d2
+      size: 826
+    - path: src/dataset.py
+      hash: md5
+      md5: 12df1337db000ebbb03e2a85054bebde
+      size: 1424
     - path: src/track.py
       hash: md5
-      md5: b9d1dd02a18b78e193d8720b3a0d2f67
-      size: 2872
+      md5: bf89df4ac5bbc4c2201e9264e19dbfbd
+      size: 2969
     outs:
     - path: .tracking/receipt.json
       hash: md5

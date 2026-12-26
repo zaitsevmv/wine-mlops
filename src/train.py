@@ -6,7 +6,28 @@ import pandas as pd
 import yaml
 from catboost import CatBoostRegressor
 
-from src.common import export, fit_stats, matrix, scores, write
+from service.artifacts import write
+from src.common import export, fit_stats, matrix, scores
+from src.dataset import FOLDS
+
+
+def cross_validate(data, params, variants):
+    errors = [[] for _ in variants]
+    for fold in FOLDS:
+        train, valid = data[data.fold != fold], data[data.fold == fold]
+        # Для всех настроек фолд один и тот же. Статистики считаем только на обучении.
+        stats = fit_stats(train)
+        x_train, x_valid = matrix(train, stats), matrix(valid, stats)
+        for variant, values in zip(variants, errors):
+            model = CatBoostRegressor(**params, **variant).fit(x_train, train.quality)
+            values.append(scores(valid.quality, model.predict(x_valid))["rmse"])
+
+    trials = []
+    for variant, values in zip(variants, errors):
+        settings = {**variant, "iterations": params["iterations"], "seed": params["random_seed"]}
+        trials.append({"params": settings, "fold_rmse": values,
+                       "cv_rmse": float(np.mean(values)), "cv_std": float(np.std(values))})
+    return trials
 
 
 def train():
@@ -14,20 +35,9 @@ def train():
     data = pd.read_csv("prepared/train.csv")
     params = dict(random_seed=config["seed"], iterations=config["iterations"],
                   loss_function="RMSE", thread_count=4, verbose=False, allow_writing_files=False)
-    trials = []
-    for variant in config["trials"]:
-        errors = []
-        for fold in range(1, 6):
-            a, b = data[data.fold != fold], data[data.fold == fold]
-            stats = fit_stats(a)
-            model = CatBoostRegressor(**params, **variant)
-            model.fit(matrix(a, stats), a.quality)
-            errors.append(scores(b.quality, model.predict(matrix(b, stats)))["rmse"])
-        trial = {"params": {**variant, "iterations": params["iterations"], "seed": config["seed"]},
-                 "fold_rmse": errors, "cv_rmse": float(np.mean(errors)),
-                 "cv_std": float(np.std(errors))}
-        trials.append(trial)
-        print(variant, round(trial["cv_rmse"], 5))
+    trials = cross_validate(data, params, config["trials"])
+    for trial in trials:
+        print(trial["params"], round(trial["cv_rmse"], 5))
     winner = min(range(len(trials)), key=lambda i: trials[i]["cv_rmse"])
     stats = fit_stats(data)
     fitted = CatBoostRegressor(**params, **config["trials"][winner])

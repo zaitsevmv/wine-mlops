@@ -5,9 +5,9 @@ stages:
       - input
       - feedback.csv
       - reference/model_card.json
-      - service/api.py
+      - service/artifacts.py
       - service/features.py
-      - src/common.py
+      - src/dataset.py
       - src/prepare.py
       - requirements.txt
     outs:
@@ -16,8 +16,10 @@ stages:
     cmd: python -m src.train
     deps:
       - prepared/train.csv
+      - service/artifacts.py
       - service/features.py
       - src/common.py
+      - src/dataset.py
       - src/train.py
       - requirements.txt
     params:
@@ -36,6 +38,7 @@ stages:
       - reference
       - release
       - reports/trials.json
+      - service/artifacts.py
       - service/features.py
       - service/model.py
       - src/common.py
@@ -57,7 +60,8 @@ stages:
       - reports/metrics.json
       - reports/candidate_metrics.json
       - reports/trials.json
-      - src/common.py
+      - service/artifacts.py
+      - src/dataset.py
       - src/track.py
     outs:
       - .tracking/receipt.json:

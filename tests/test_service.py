@@ -1,11 +1,13 @@
-import json
 import math
+import shutil
 import tempfile
 import threading
 import unittest
 from pathlib import Path
 
-from service.api import make_server, validate
+from service.api import make_server
+from service.artifacts import read
+from service.features import validate
 from service.model import Predictor
 from service.monitor import Journal, summary
 from tools.demo import call, samples
@@ -18,10 +20,16 @@ class WineTests(unittest.TestCase):
         self.db = Path(tmp.name) / "events.sqlite"
         self.model = Predictor("release")
         self.log = Journal(self.db, self.model)
-        self.sample = json.loads(Path("examples/wine.json").read_text())
+        self.sample = read("examples/wine.json")
+
+    def test_damaged_model(self):
+        folder = shutil.copytree("release", self.db.parent / "copy")
+        (folder / "stats.json").write_text("{}", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "stats.json"):
+            Predictor(folder)
 
     def test_original_predictions_and_metrics(self):
-        saved = json.loads(Path("reference/predictions.json").read_text())
+        saved = read("reference/predictions.json")
         errors = []
         for index, row, y in samples():
             pred = self.model.predict(validate(row))

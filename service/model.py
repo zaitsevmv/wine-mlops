@@ -1,9 +1,8 @@
 """Исполнение симметричных деревьев CatBoost без сторонних библиотек."""
-import hashlib
-import json
 from array import array
 from pathlib import Path
 
+from service.artifacts import checksums, read
 from service.features import transform
 
 
@@ -11,18 +10,14 @@ class Predictor:
     def __init__(self, folder):
         folder = Path(folder)
 
-        def read(name):
-            return json.loads((folder / name).read_text(encoding="utf-8"))
-
-        manifest = read("version.json")
-        for name in ["trees.json", "stats.json", "reference.json"]:
-            actual = hashlib.sha256((folder / name).read_bytes()).hexdigest()
+        manifest = read(folder / "version.json")
+        for name, actual in checksums(folder).items():
             if actual != manifest["sha256"][name]:
                 raise ValueError(f"Неверная контрольная сумма {name}")
         self.version = manifest["version"]
-        self.stats = read("stats.json")
-        self.reference = read("reference.json")
-        data = read("trees.json")
+        self.stats = read(folder / "stats.json")
+        self.reference = read(folder / "reference.json")
+        data = read(folder / "trees.json")
         self.trees = data["trees"]
         self.bias, self.scale = data["bias"], data["scale"]
 

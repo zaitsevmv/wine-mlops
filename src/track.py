@@ -5,29 +5,34 @@ from pathlib import Path
 os.environ.setdefault("MLFLOW_ENABLE_ARTIFACTS_PROGRESS_BAR", "false")
 from mlflow.tracking import MlflowClient
 
-from src.common import read, sha, write
+from service.artifacts import read, sha, write
+from src.dataset import SOURCE
 
 EXPERIMENT = "wine-quality"
+TRACKING = Path(".tracking").resolve()
+
+
+def tracking_client():
+    TRACKING.mkdir(exist_ok=True)
+    return MlflowClient(tracking_uri="sqlite:///" + (TRACKING / "mlflow.db").as_posix())
 
 
 def track():
-    root = Path(".tracking").resolve()
-    root.mkdir(exist_ok=True)
-    uri = "sqlite:///" + (root / "mlflow.db").as_posix()
-    client = MlflowClient(tracking_uri=uri)
+    client = tracking_client()
     exp = client.get_experiment_by_name(EXPERIMENT)
     exp_id = exp.experiment_id if exp else client.create_experiment(
-        EXPERIMENT, artifact_location=(root / "artifacts").as_uri())
+        EXPERIMENT, artifact_location=(TRACKING / "artifacts").as_uri())
     data = read("reports/trials.json")
     metrics = read("reports/metrics.json")
-    dataset = sha("input/winequality-red.csv")
+    tags = {"dataset_sha256": sha(SOURCE), "model": "CatBoostRegressor",
+            "config_sha256": sha("params.yaml")}
+    feedback = sha("feedback.csv")
     runs = {}
 
     def log(name, params, scores, artifacts=(), folds=()):
+        stage = name.split("-")[0]
         run = client.create_run(exp_id, run_name=name, tags={
-            "dataset_sha256": dataset, "model": "CatBoostRegressor",
-            "config_sha256": sha("params.yaml"), "stage": name.split("-")[0],
-            "feedback_sha256": sha("feedback.csv") if not name.startswith("release") else "none"})
+            **tags, "stage": stage, "feedback_sha256": "none" if stage == "release" else feedback})
         key = run.info.run_id
         try:
             for k, v in params.items():
@@ -59,8 +64,8 @@ def track():
     log("release-" + read("release/version.json")["version"],
         {k.split("__")[-1]: v for k, v in card["selected_parameters"].items()},
         metrics["release"], ["release", "reference/model_card.json"])
-    write(root / "last_run.json", runs)
-    write(root / "receipt.json", {"experiment": EXPERIMENT, "runs": list(runs)})
+    write(TRACKING / "last_run.json", runs)
+    write(TRACKING / "receipt.json", {"experiment": EXPERIMENT, "runs": list(runs)})
 
 
 if __name__ == "__main__":

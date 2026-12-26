@@ -4,9 +4,9 @@ from random import Random
 
 import pandas as pd
 
-from service.features import FEATURES
-from service.api import validate
-from src.common import read, sha
+from service.artifacts import read
+from service.features import FEATURES, validate
+from src.dataset import FOLDS, load_rows
 
 
 def append_feedback(data, extra):
@@ -29,7 +29,7 @@ def append_feedback(data, extra):
     print("Новых уникальных образцов", len(extra))
     if extra.empty:
         return data
-    folds = [i % 5 + 1 for i in range(len(extra))]
+    folds = [FOLDS[i % len(FOLDS)] for i in range(len(extra))]
     Random(42).shuffle(folds)
     extra["fold"] = folds
     extra["partition"] = "train"
@@ -37,26 +37,17 @@ def append_feedback(data, extra):
 
 
 def prepare():
-    source = Path("input/winequality-red.csv")
     card = read("reference/model_card.json")
-    if sha(source) != card["source"]["sha256"]:
-        raise ValueError("Файл не соответствует разбиению ДЗ 1")
-    data = pd.read_csv(source).apply(pd.to_numeric, errors="raise")
-    data = data.drop_duplicates().reset_index(drop=True)
-    split = pd.read_csv("input/split_manifest.csv").set_index("clean_row")
-    if not split.quality.equals(data.quality) or not data.quality.between(0, 10).all():
-        raise ValueError("Неверные индексы или целевые значения")
-    data["fold"] = split.fold
-    data["partition"] = split.partition
-    data = append_feedback(data, pd.read_csv("feedback.csv"))
+    original = pd.DataFrame(load_rows(card))
+    data = append_feedback(original, pd.read_csv("feedback.csv"))
     if data.groupby(FEATURES)[["partition", "fold"]].nunique().gt(1).any().any():
         raise ValueError("Один химический профиль попал в разные выборки")
     out = Path("prepared")
     out.mkdir(exist_ok=True)
     for group in ["train", "test"]:
         rows = data[data.partition == group].drop(columns="partition")
-        expected_folds = set(range(1, 6)) if group == "train" else {0}
-        expected = card["n_" + group] + (len(data) - len(split) if group == "train" else 0)
+        expected_folds = set(FOLDS) if group == "train" else {0}
+        expected = card["n_" + group] + (len(data) - len(original) if group == "train" else 0)
         if len(rows) != expected or set(rows.fold) != expected_folds:
             raise ValueError(f"Неверное разбиение {group}")
         rows.to_csv(out / f"{group}.csv", index_label="clean_row", lineterminator="\n")

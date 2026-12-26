@@ -12,7 +12,7 @@ header{border-bottom:1px solid #ddd7d3;padding-bottom:17px}h1,h2,p{margin:0}h1{f
 b.val{font-size:32px;font-weight:600;letter-spacing:-1px;display:block;margin:5px 0}#status{border-radius:9px;padding:12px 18px;color:#135f50;background:#e2f1eb}#status.alert{color:#8b4710;background:#fdebd6}
 .pill{border-radius:16px;padding:7px 14px;background:#e9e5df;font-size:13px}button{border:0;background:#802344;color:#fff;padding:11px 16px;border-radius:8px;font:600 14px system-ui;cursor:pointer}button:hover{background:#5c1b32}
 .line{display:grid;grid-template-columns:43% 1fr 46px;gap:9px;align-items:center;font-size:13px;margin:9px 0}.line span:last-child{text-align:right}
-.track{background:#f1efec;border-radius:5px;height:9px;position:relative}.bar{height:100%;background:#29796d;border-radius:5px}.track:after{content:"";height:15px;width:1px;position:absolute;top:-3px;left:40%;background:#644249}
+.track{background:#f1efec;border-radius:5px;height:9px;position:relative}.bar{height:100%;background:#29796d;border-radius:5px}.track:after{content:"";height:15px;width:1px;position:absolute;top:-3px;left:var(--psi-limit);background:#644249}
 #bars{margin:18px 0}svg{width:100%;display:block;margin-top:15px}.legend{justify-content:flex-start;margin-bottom:18px}.test{padding-top:15px;border-top:1px solid #eee}.test p{margin:9px 0}a{color:#802344}footer{margin:12px 0;color:#756b75;font-size:13px}
 textarea{width:100%;font:13px/1.55 monospace;padding:12px;border-radius:8px;border:1px solid #d9d1cc;margin:10px 0;resize:vertical}details{margin:10px 0}summary{cursor:pointer;color:#802344}#result{font-weight:600;overflow-wrap:anywhere}
 input{width:68px;padding:9px;border-radius:7px;border:1px solid #b6ada8;font:inherit}#feedback{margin-top:13px}
@@ -21,7 +21,7 @@ input{width:68px;padding:9px;border-radius:7px;border:1px solid #b6ada8;font:inh
 <main>
 <header><div><div class="brand">CatBoost &nbsp; / &nbsp; Red Wine Quality</div><h1>Качество вина</h1></div><div><div class="pill" id="version">Подключение…</div><div class="sub" id="time"></div></div></header>
 <section class="grid stats">
-<article><small>Запросы к модели</small><b class="val" id="total">—</b><small id="window">Последние 100 запросов</small></article>
+<article><small>Запросы к модели</small><b class="val" id="total">—</b><small id="window">Ожидание метрик</small></article>
 <article><small>Задержка p95</small><b class="val" id="latency">—</b><small id="average">Обработка на сервере</small></article>
 <article><small>Доля ошибок</small><b class="val" id="errors">—</b><small id="counter">HTTP 4xx и 5xx</small></article>
 <article><small>RMSE по обратной связи</small><b class="val" id="quality">—</b><small id="count">Оценок пока нет</small></article>
@@ -36,8 +36,8 @@ input{width:68px;padding:9px;border-radius:7px;border:1px solid #b6ada8;font:inh
 <div id="feedback" hidden><label>Оценка эксперта <input id="grade" type="number" min="0" max="10" step="1" value="5"></label> <button id="send">Сохранить</button></div></div>
 </article>
 <article><h2>Дрейф признаков</h2><p class="sub" id="drift">PSI относительно обучающей выборки</p><div id="bars"></div>
-<p class="sub">Вертикальная отметка показывает порог PSI 0,20. Шкала до 0,50. Оранжевым отмечены сдвиги распределения.</p>
-<p class="sub" style="margin-top:14px">Проверяем переобучение, если у тех же двух или более признаков PSI ≥ 0,20 в обоих окнах по 100 прогнозов либо RMSE > 0,75 на 100 оценках.</p></article></section>
+<p class="sub" id="scale"></p>
+<p class="sub" id="rules" style="margin-top:14px"></p></article></section>
 <footer class="row"><span>Обновление каждые 5 секунд · Метрики текущей версии</span><span><a href="/metrics">JSON метрик</a> &nbsp; <a href="/model">Исходный тест</a> &nbsp; <a href="/health">Статус API</a></span></footer>
 </main>
 <script>
@@ -56,22 +56,37 @@ function chart(h){
  parts.push('<rect x="'+(x+w/2-Math.min(w*.8,16)/2)+'" y="'+(165-y)+'" width="'+Math.min(w*.8,16)+'" height="'+Math.max(y,1)+'" rx="1" fill="'+(r.status===200?'#29796d':'#ad3655')+'"><title>'+fmt(r.ms,3)+' мс · HTTP '+r.status+'</title></rect>')});
  $("chart").innerHTML=parts.join("")
 }
+function showDrift(m){
+ const scale=Math.max(0.5,m.threshold);
+ const percent=value=>Math.min((value||0)/scale*100,100)+"%";
+ set("drift","PSI относительно обучения · "+m.valid+" из "+(2*m.window)+" прогнозов");
+ set("scale","Вертикальная отметка показывает порог PSI "+fmt(m.threshold)+". Шкала до "+fmt(scale)+". Оранжевым отмечены сдвиги распределения.");
+ set("rules","Проверяем переобучение, если в двух окнах по "+m.window+" прогнозов порог PSI достигнут у одних и тех же признаков (минимум "+m.min_drift+") либо RMSE > "+fmt(m.rmse_limit)+" на "+m.window+" оценках.");
+ $("bars").style.setProperty("--psi-limit",percent(m.threshold));
+ $("bars").replaceChildren();
+ for(const key of Object.keys(names).sort((a,b)=>(m.psi[b]||0)-(m.psi[a]||0))){
+  let v=m.psi[key],d=document.createElement("div");d.className="line";
+  d.innerHTML='<span>'+names[key]+'</span><div class="track"><div class="bar" style="background:'+(m.changed.includes(key)?'#c47422':'#29796d')+';width:'+percent(v)+'"></div></div><span>'+fmt(v)+'</span>';
+  d.title="Предыдущее окно "+fmt(m.previous_psi[key]);$("bars").appendChild(d)
+ }
+}
+function statusText(m){
+ if(m.retrain)return "Пора проверить переобучение. "+m.reasons.join(". ");
+ if(m.changed.length)return "Замечен сдвиг. Проверяем повторяемость в двух окнах.";
+ if(m.valid<2*m.window||m.n_feedback<m.window)return "Идёт накопление данных. Сигналов к переобучению пока нет.";
+ return "Сигналов к переобучению нет.";
+}
 async function reload(){
  try{
  const m=await api("/metrics");
  set("version","● В сети · "+m.version);set("time","Обновлено в "+new Date().toLocaleTimeString("ru-RU"));
- set("total",m.total);set("window","В окне сервиса "+m.requests+" из 100");set("latency",m.p95_ms==null?"—":fmt(m.p95_ms)+" мс");
+ set("total",m.total);set("window","В окне сервиса "+m.requests+" из "+m.window);set("latency",m.p95_ms==null?"—":fmt(m.p95_ms)+" мс");
  set("average",m.mean_ms==null?"Пока нет данных":"Средняя "+fmt(m.mean_ms)+" мс");set("errors",m.requests?fmt(m.error_rate*100,1)+" %":"—");set("counter","Ошибок в окне "+m.errors);
- set("quality",fmt(m.rmse,3));set("count","Оценок в окне "+m.n_feedback+" из 100");
- const note=m.retrain?"Пора проверить переобучение. "+m.reasons.join(". "):m.changed.length?"Замечен сдвиг. Проверяем повторяемость в двух окнах.":m.valid<200||m.n_feedback<100?"Идёт накопление данных. Сигналов к переобучению пока нет.":"Сигналов к переобучению нет.";
- $("status").className=m.retrain||m.changed.length?"alert":"";set("status",note);chart(m.history);
- set("drift","PSI относительно обучения · "+m.valid+" из 200 прогнозов");
- $("bars").replaceChildren();
- for(const key of Object.keys(names).sort((a,b)=>(m.psi[b]||0)-(m.psi[a]||0))){
-  let v=m.psi[key],d=document.createElement("div");d.className="line";
-  d.innerHTML='<span>'+names[key]+'</span><div class="track"><div class="bar" style="background:'+(v>=m.threshold?'#c47422':'#29796d')+';width:'+Math.min((v||0)*200,100)+'%"></div></div><span>'+fmt(v)+'</span>';
-  d.title="Предыдущее окно "+fmt(m.previous_psi[key]);$("bars").appendChild(d)
- }
+ set("quality",fmt(m.rmse,3));set("count","Оценок в окне "+m.n_feedback+" из "+m.window);
+ $("status").className=m.retrain||m.changed.length?"alert":"";
+ set("status",statusText(m));
+ chart(m.history);
+ showDrift(m);
  }catch(e){set("version","Нет связи с API");set("status","Не удалось обновить метрики");$("status").className="alert"}
 }
 let id;

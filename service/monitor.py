@@ -21,7 +21,8 @@ def now():
 def psi(expected, actual):
     """PSI со сглаживанием пустых интервалов."""
     def shares(counts):
-        return [(n + .5) / (sum(counts) + .5 * len(counts)) for n in counts]
+        total = sum(counts) + .5 * len(counts)
+        return [(n + .5) / total for n in counts]
     return sum((a - e) * math.log(a / e) for a, e in zip(shares(actual), shares(expected)))
 
 
@@ -86,12 +87,12 @@ class Journal:
     def metrics(self):
         version = self.model.version
         with self.db() as db:
-            def recent(condition="", order="rowid", limit=WINDOW):
+            def recent(condition="", order="rowid DESC", limit=WINDOW):
                 return db.execute(f"""SELECT * FROM requests WHERE version=? {condition}
-                    ORDER BY {order} DESC, rowid DESC LIMIT ?""", (version, limit)).fetchall()
+                    ORDER BY {order} LIMIT ?""", (version, limit)).fetchall()
             requests = recent()
             valid = recent("AND status=200", limit=2 * WINDOW)
-            labeled = recent("AND quality IS NOT NULL", "feedback_at")
+            labeled = recent("AND quality IS NOT NULL", "feedback_at DESC, rowid DESC")
             total = db.execute("SELECT count(*) FROM requests WHERE version=?", (version,)).fetchone()[0]
 
         def block(rows):
@@ -106,10 +107,12 @@ class Journal:
         if len(sustained) >= MIN_DRIFT:
             reasons.append("Устойчивый дрейф " + ", ".join(sustained))
         if len(labeled) == WINDOW and rmse > RMSE_LIMIT:
-            reasons.append("RMSE выше 0,75 на последних 100 оценках")
+            limit = str(RMSE_LIMIT).replace(".", ",")
+            reasons.append(f"RMSE выше {limit} на последних {WINDOW} оценках")
         return {"version": version, "total": total, "window": WINDOW, **summary(requests),
                 "history": [{"ms": r["latency_ms"], "status": r["status"]} for r in reversed(requests)],
                 "valid": len(valid), "psi": current, "previous_psi": previous,
-                "threshold": PSI_LIMIT, "changed": changed, "sustained": sustained,
+                "threshold": PSI_LIMIT, "min_drift": MIN_DRIFT,
+                "changed": changed, "sustained": sustained,
                 "n_feedback": len(labeled), "rmse": rmse, "rmse_limit": RMSE_LIMIT,
                 "retrain": bool(reasons), "reasons": reasons}

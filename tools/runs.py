@@ -1,14 +1,12 @@
 """Сводка последних экспериментов из MLflow, включая проверку артефактов."""
-import json
-from pathlib import Path
-
-from mlflow.tracking import MlflowClient
+from service.artifacts import read
+from src.dataset import FOLDS
+from src.track import TRACKING, tracking_client
 
 
 def main():
-    root = Path(".tracking").resolve()
-    ids = json.loads((root / "last_run.json").read_text())
-    client = MlflowClient(tracking_uri="sqlite:///" + (root / "mlflow.db").as_posix())
+    ids = read(TRACKING / "last_run.json")
+    client = tracking_client()
     print("Запуск                   CV RMSE      RMSE       MAE     R²    Статус")
     for name, key in ids.items():
         run = client.get_run(key)
@@ -19,7 +17,7 @@ def main():
         if run.info.status != "FINISHED":
             raise RuntimeError(key)
         if name.startswith("cv-"):
-            if len(client.get_metric_history(key, "fold_rmse")) != 5:
+            if len(client.get_metric_history(key, "fold_rmse")) != len(FOLDS):
                 raise ValueError("Потеряны метрики отдельных фолдов")
         else:
             folder = name.split("-")[0]

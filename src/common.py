@@ -1,26 +1,11 @@
 import hashlib
-import json
 from pathlib import Path
 
 import numpy as np
 from catboost import CatBoostRegressor
 
+from service.artifacts import checksums, read, write
 from service.features import FEATURES, histogram, transform
-
-
-def read(path):
-    return json.loads(Path(path).read_text(encoding="utf-8"))
-
-
-def write(path, data):
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
-                    encoding="utf-8", newline="\n")
-
-
-def sha(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
 def fit_stats(frame):
@@ -44,6 +29,17 @@ def scores(y, pred):
             "within_one": float(np.mean(np.abs(err) <= 1))}
 
 
+def verify_export(model, test, expected):
+    predictions = np.array([model.predict(row) for row in test[FEATURES].to_dict("records")])
+    np.testing.assert_allclose(predictions, expected, rtol=0, atol=1e-10)
+    return predictions, float(np.max(np.abs(predictions - expected)))
+
+
+def test_metrics(test, predictions, n_train, cv_rmse, baseline_rmse):
+    return {**scores(test.quality, predictions), "n_train": n_train, "n_test": len(test),
+            "cv_rmse": cv_rmse, "baseline_rmse": baseline_rmse}
+
+
 def export(model: CatBoostRegressor, stats, train, folder):
     """Экспорт CatBoost без зависимости от pickle и классов блокнота."""
     folder = Path(folder)
@@ -61,6 +57,6 @@ def export(model: CatBoostRegressor, stats, train, folder):
         drift[name] = {"cuts": cuts, "counts": histogram(train[name].dropna(), cuts)}
     write(folder / "stats.json", stats)
     write(folder / "reference.json", drift)
-    hashes = {f: sha(folder / f) for f in ["trees.json", "stats.json", "reference.json"]}
+    hashes = checksums(folder)
     version = hashlib.sha256("".join(hashes.values()).encode()).hexdigest()[:12]
     write(folder / "version.json", {"version": version, "sha256": hashes})
