@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: wine-events
+spec:
+  storageClassName: ""
+  volumeName: wine-mlops-events
